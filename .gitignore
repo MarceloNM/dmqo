@@ -1,0 +1,6 @@
+# Ficheiros temprários
+*.bak
+teste.c
+
+# Pastas
+exe/
