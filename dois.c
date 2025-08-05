@@ -3,10 +3,32 @@
 #include <termios.h>
 #include <unistd.h>
 #include <time.h>
+#include <math.h>
 
+/* #define COLUNADUPLA '║'   // 186
+#define LINHADUPLA '═'    // 205
+#define CRUZSIMPLES '┼'    // 197
+#define COLUNASIMPLES '│'  // 179
+#define LINHASIMPLES '─'   // 196
+#define CANTOINFDIRD '╝'   // 188
+#define CANTOSUPDIRD '╗'  // 187   
+#define CANTOSUPESQD '╔'   // 201 
+#define CANTOINFESQD '╚'   // 200 */
+#define COLUNADUPLA "\u2551" // '║'   // 186
+#define LINHADUPLA "\u2550"  // '═'    // 205
+#define CRUZSIMPLES "\u253C"  // '┼'    // 197
+#define COLUNASIMPLES "\u2502"  // '│'  // 179
+#define LINHASIMPLES "\u2500"  // '─'   // 196
+#define CANTOINFDIRD "\u255D"  // '╝'   // 188
+#define CANTOSUPDIRD "\u2557"  // '╗'  // 187   
+#define CANTOSUPESQD "\u2554"  // '╔'   // 201 
+#define CANTOINFESQD "\u255A"  // '╚'   // 200
+#define TRVRESQ "\u255F"
+#define TRVRDIR "\u2562"
+#define TRHRTOP "\u2564"
+#define TRHRDWN "\u2567"
 #define TABULEIRO 16
 #define LINHA 4
-
 
 typedef struct estado{
   char nome[20];
@@ -18,13 +40,38 @@ typedef struct estado{
 // int jogo[TABULEIRO];  // array global com estado do jogo
 int jogo[LINHA][LINHA];   // matriz global com estado do jogo
 int vazio[TABULEIRO];
+int cores[] = {100,37,36,35,34,33,32,31,106,105,104,103,102,101,46,45,41};
 
 Estado este;
 
+void linhadt(void) {               // linha horizontal dupla topo
+    for (int i = 1; i < 24; i++) {
+      if (i %6) printf("%s", LINHADUPLA);
+      else printf("%s", TRHRTOP); 
+    }
+}
+void linhadd(void) {               // linha horizontal dupla baixo
+    for (int i = 1; i < 24; i++) {
+      if (i %6) printf("%s", LINHADUPLA);
+      else printf("%s", TRHRDWN); 
+    }
+}
+void linhasv(void) {            // linhas verticais com espaço
+    for (int i = 1; i < 4; i++) {
+      printf("     %s", COLUNASIMPLES); 
+    }
+}
+void linhav(void) {             // linhas simples com cruzamentos
+    for (int i = 1; i < 24; i++) {
+      if (i %6) printf("%s", LINHASIMPLES);
+      else printf("%s", CRUZSIMPLES); 
+    }
+}
+
 void quadro(void) {
     // system("clear");
-    printf("\e[H\e[2J");
-    printf("-------------------------");
+    printf("\033[H\033[2J");
+    /*printf("-------------------------");
     printf("\n|     |     |     |     |");
     printf("\n-------------------------");
     printf("\n|     |     |     |     |");
@@ -32,7 +79,24 @@ void quadro(void) {
     printf("\n|     |     |     |     |");
     printf("\n-------------------------");
     printf("\n|     |     |     |     |");
-    printf("\n-------------------------\n");
+    printf("\n-------------------------\n"); */
+    printf("%s", CANTOSUPESQD);
+    linhadt();
+    printf("%s", CANTOSUPDIRD);
+    for (int i = 2; i < 5; i++) {
+      printf("\n%s", COLUNADUPLA);
+      linhasv();
+      printf("     %s", COLUNADUPLA);
+      printf("\n%s", TRVRESQ);
+      linhav();
+      printf("%s", TRVRDIR);
+    }
+    printf("\n%s", COLUNADUPLA);
+    linhasv();
+    printf("     %s", COLUNADUPLA);
+    printf("\n%s", CANTOINFESQD);
+    linhadd();
+    printf("%s", CANTOINFDIRD);
 } 
 
 void copiaStr(char* dest, char* orig) {
@@ -47,8 +111,9 @@ void lerEstado(void) {
   copiaStr(este.nome, "Miguel");
   este.sumpontos = 0;
   este.maxpontos = 0;
-  copiaStr(este.mancha, "0000000000000000");
-  printf("Nome: %s %s", este.nome, este.mancha);
+  copiaStr(este.mancha, "0000000000000000");   // mudar para binário
+  // printf("Nome: %s %s", este.nome, este.mancha);  // teste
+  printf("\033[10;2HNome: %s", este.nome);  // teste
 }
 
 int comparaMancha(char* m0, char* m1) {
@@ -110,8 +175,16 @@ void coloca(int linha, int coluna) {
   // printf("\033[%d;%dH%5d",l,c,jogo[pos]);
   int l = 2 + 2*linha;
   int c = 2 + 6*coluna;
+  double logaritmo;
+  int cor;
   if (jogo[linha][coluna] == 0) printf("\033[%d;%dH%s",l,c,"     ");
-  else printf("\033[%d;%dH%5d",l,c,jogo[linha][coluna]);
+  else {
+    logaritmo = (double)jogo[linha][coluna]; 
+    cor = log2(logaritmo);        // para usar o 'log2' compilar com -lm
+    printf("\033[%dm", cores[cor]);
+    printf("\033[%d;%dH%5d", l, c, jogo[linha][coluna]);
+    printf("\033[0m");
+  }
 }
 
 void preencheQuadro(void) {
@@ -123,7 +196,7 @@ void preencheQuadro(void) {
       //if (jogo[j][i] > 0) coloca(j, i);
       coloca(j, i);
   
-  printf("\033[10;1Hmancha: %s", este.mancha);
+  // printf("\033[10;1Hmancha: %s", este.mancha);  // teste
 }
 
 void iniciaJogo(void) {
@@ -259,7 +332,7 @@ void baixo() {
 }
 
 void mostra(void){  // teste
-  printf("mostrado");
+  // printf("mostrado");
   for (int i = 0; i < LINHA; i++)
     for (int j = 0; j < LINHA; j++)
       printf("%d ", jogo[j][i]);
@@ -279,7 +352,7 @@ int main(void){
     int l = 4;
     int c = 4;
     char manchaAntes[TABULEIRO+2]; 
-    // printf("\e[?25l");    // desativa o cursor - para manter
+    printf("\e[?25l");    // desativa o cursor - para manter
     lerEstado();  // carrega dados iniciais do jogo 
     do {
         // Salva as configurações atuais do terminal
@@ -299,21 +372,21 @@ int main(void){
             case '0':       // sair
             continuar = 0;
             break;
-            case '1':
+            case '1':       // teste
             preencheQuadro();
             break;
-            case '2':
+            case '2':       // teste
             printf("iniciado");
             mostra();
             iniciaJogo();
             break;
-            case '3':
+            case '3':       // teste
             sorteio(1);
             break;
-            case '4':
+            case '4':       // teste
             lerEstado();
             break;
-            case '5':
+            case '5':       // teste
             manchar();
             break;
             case 'a': case 'D':      // esquerda
@@ -345,6 +418,6 @@ int main(void){
           copiaStr(manchaAntes, este.mancha);
         }
     } while (continuar);
-    //printf("\e[?25h");  // ativa o cursor - para manter
+    printf("\e[?25h");  // ativa o cursor - para manter
     return 0;
 }
